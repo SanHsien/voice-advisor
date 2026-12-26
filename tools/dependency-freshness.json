@@ -1,0 +1,7 @@
+{
+  "pypi": [
+    "requirements-dev.txt",
+    "skills/voice-advisor/requirements.txt"
+  ],
+  "github_actions": true
+}

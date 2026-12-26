@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 本 fork 維護層貢獻說明
+    url: https://github.com/SanHsien/voice-advisor/blob/main/CONTRIBUTING.md
+    about: Windows gate、維護工具、CI 與治理文件問題看這裡；技能本體問題請先確認上游。
+  - name: 安全問題私下回報（本 fork）
+    url: https://github.com/SanHsien/voice-advisor/security/advisories/new
+    about: 維護層漏洞、憑證或敏感資料問題請勿建立公開 Issue。
+  - name: 上游原始專案
+    url: https://github.com/kevintsai1202/voice-advisor
+    about: 破音字詞庫、聲學評分與 SKILL.md 行為問題請參考或回報原作者。

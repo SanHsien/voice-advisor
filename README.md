@@ -1,4 +1,9 @@
+[English](README.en.md) · 繁體中文
+
 # voice-advisor：中文 AI 配音破音字把關
+
+> 本 repo 為 [`kevintsai1202/voice-advisor`](https://github.com/kevintsai1202/voice-advisor)（MIT License，`Copyright (c) 2026 Kevin Tsai`）的 Windows 11 維護 fork，已補齊 `repo-fleet-ops` 維護架構。
+> 維護文件：[FORK.md](FORK.md) · [NOTICE.md](NOTICE.md) · [ROADMAP.md](ROADMAP.md) · [決策紀錄](docs/DECISIONS.md) · [開發環境](docs/DEVELOPMENT.md) · [上游同步](docs/UPSTREAM.md) · [審查紀錄](REVIEW.md)
 
 讓 Muse、Claude Code 等 AI agent 做中文配音時，把破音字念對。
 
