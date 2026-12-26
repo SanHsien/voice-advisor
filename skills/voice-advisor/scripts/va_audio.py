@@ -6,9 +6,12 @@
 """
 import json
 import math
+import os
 import re
 import shutil
+import site
 import subprocess
+import sys
 import wave
 from pathlib import Path
 
@@ -67,15 +70,93 @@ def check_wave(path, text=""):
 
 
 # ---------- 讀音 ----------
-class WhisperScorer:
-    """CTranslate2 INT8 的 Whisper-small（不需要 PyTorch）。第一次使用會下載約 480 MB 模型。"""
+VALID_DEVICES = ("auto", "cuda", "cpu")
 
-    def __init__(self, threads=4, model="small"):
+
+def _register_cuda_dlls():
+    """在 Windows 將 pip 安裝的 nvidia/*/bin 加入 DLL 搜尋路徑與 PATH（無則安全略過）。"""
+    roots = []
+    try:
+        user_site = site.getusersitepackages()
+        if user_site:
+            roots.append(Path(user_site))
+    except Exception:
+        pass
+    try:
+        for p in site.getsitepackages():
+            roots.append(Path(p))
+    except Exception:
+        pass
+
+    added = []
+    seen = set()
+    for root in roots:
+        nvidia_dir = root / "nvidia"
+        if not nvidia_dir.is_dir():
+            continue
+        for bin_dir in sorted(nvidia_dir.glob("*/bin")):
+            if not bin_dir.is_dir():
+                continue
+            norm = str(bin_dir.resolve())
+            if norm in seen:
+                continue
+            seen.add(norm)
+            if hasattr(os, "add_dll_directory"):
+                try:
+                    os.add_dll_directory(norm)
+                except OSError:
+                    pass
+            os.environ["PATH"] = norm + os.pathsep + os.environ.get("PATH", "")
+            added.append(bin_dir)
+    return added
+
+
+def cuda_available():
+    """偵測本機是否有可供 CTranslate2 使用的 CUDA 裝置。"""
+    _register_cuda_dlls()
+    try:
+        import ctranslate2
+        return int(ctranslate2.get_cuda_device_count()) > 0
+    except Exception:
+        return False
+
+
+def resolve_device(requested="auto"):
+    """解析推論裝置與 compute_type：auto（有 CUDA 優先 float16，否則 cpu/int8）／cuda／cpu。"""
+    if requested not in VALID_DEVICES:
+        raise ValueError(f"不支援的 --device：{requested!r}（僅接受 {', '.join(VALID_DEVICES)}）")
+    if requested == "cpu":
+        return "cpu", "int8"
+    if cuda_available():
+        return "cuda", "float16"
+    if requested == "cuda":
+        raise RuntimeError("已指定 --device cuda，但未偵測到可用之 CUDA 裝置或驅動")
+    return "cpu", "int8"
+
+
+class WhisperScorer:
+    """CTranslate2 的 Whisper-small（不需要 PyTorch）。支援 auto／cuda（float16）／cpu（int8）。"""
+
+    def __init__(self, threads=4, model="small", device="auto"):
         from faster_whisper import WhisperModel
-        self.wm = WhisperModel(model, device="cpu", compute_type="int8", cpu_threads=threads)
-        tok = self.wm.hf_tokenizer
-        self.prefix = [tok.token_to_id(t) for t in ("<|startoftranscript|>", "<|zh|>", "<|transcribe|>", "<|notimestamps|>")]
-        self.silence = self._encode(np.zeros(RATE, np.float32))[0]     # 靜音編碼只算一次
+        dev, ctype = resolve_device(device)
+        self.fallback_reason = None
+        try:
+            self.wm = WhisperModel(model, device=dev, compute_type=ctype, cpu_threads=threads)
+            self.device, self.compute_type = dev, ctype
+            tok = self.wm.hf_tokenizer
+            self.prefix = [tok.token_to_id(t) for t in ("<|startoftranscript|>", "<|zh|>", "<|transcribe|>", "<|notimestamps|>")]
+            self.silence = self._encode(np.zeros(RATE, np.float32))[0]     # 靜音編碼只算一次（同步驗證 CUDA kernel 可用）
+        except (RuntimeError, OSError, ValueError) as exc:
+            if device != "auto" or dev != "cuda":
+                raise
+            self.fallback_reason = str(exc)
+            print(f"注意：CUDA 初始化或推論失敗（{exc}），自動回退至 CPU int8。", file=sys.stderr)
+            self.wm = WhisperModel(model, device="cpu", compute_type="int8", cpu_threads=threads)
+            self.device, self.compute_type = "cpu", "int8"
+            tok = self.wm.hf_tokenizer
+            self.prefix = [tok.token_to_id(t) for t in ("<|startoftranscript|>", "<|zh|>", "<|transcribe|>", "<|notimestamps|>")]
+            self.silence = self._encode(np.zeros(RATE, np.float32))[0]
 
     def load(self, path):
         """音檔過編碼器；超過 30 秒（Whisper 視窗上限）回 None。"""
@@ -105,10 +186,10 @@ class WhisperScorer:
         return out
 
 
-def make_scorer(threads=4):
+def make_scorer(threads=4, device="auto"):
     """載入評分器；沒裝 faster-whisper 時回 None（輕量模式）。"""
     try:
-        return WhisperScorer(threads)
+        return WhisperScorer(threads, device=device)
     except ImportError:
         return None
 

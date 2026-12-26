@@ -37,7 +37,7 @@ try {
     )
     Invoke-PythonStep -Label "Ruff (E9 + F on fork tools)" -Arguments @(
         "-m", "ruff", "check", "--select", "E9,F", "--target-version", "py311",
-        "tools/check_links.py", "tests/test_fork_tools.py"
+        "tools/check_links.py", "tests/test_fork_tools.py", "tests/test_cuda_device.py"
     )
     Invoke-PythonStep -Label "Pytest (upstream + fork tools)" -Arguments @(
         "-m", "pytest", "tests"

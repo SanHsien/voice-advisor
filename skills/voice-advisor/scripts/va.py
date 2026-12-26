@@ -36,7 +36,7 @@ def library(a):
 def scorer(a):
     """依參數載入讀音評分器。"""
     import va_audio
-    s = None if a.light else va_audio.make_scorer(a.threads)
+    s = None if a.light else va_audio.make_scorer(a.threads, device=getattr(a, "device", "auto"))
     if s is None:
         print("注意：沒有讀音模型，只檢查波形，破音字標為未驗證。", file=sys.stderr)
     return s
@@ -60,7 +60,12 @@ def cmd_doctor(a):
     """列出環境能跑哪種模式。"""
     has = lambda m: importlib.util.find_spec(m) is not None  # noqa: E731
     full = has("numpy") and has("faster_whisper") and bool(shutil.which("ffmpeg"))
+    cuda_ok = False
+    if has("numpy") and has("faster_whisper"):
+        import va_audio
+        cuda_ok = va_audio.cuda_available()
     print(json.dumps(dict(python=sys.version.split()[0], ffmpeg=bool(shutil.which("ffmpeg")), numpy=has("numpy"), faster_whisper=has("faster_whisper"),
+                          cuda_available=cuda_ok, recommended_device="cuda" if cuda_ok else "cpu",
                           mode="full" if full else "light", suggested_policy="minimal" if full else "proactive", home=str(a.home)), ensure_ascii=False, indent=1))
     return 0
 
@@ -204,6 +209,7 @@ def main():
     model = argparse.ArgumentParser(add_help=False)
     model.add_argument("--light", action="store_true", help="不載入讀音模型")
     model.add_argument("--threads", type=int, default=4)
+    model.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto", help="推論裝置：auto（有 CUDA 優先，否則回退 CPU）／cuda／cpu")
     sp.add_parser("doctor")
     p = sp.add_parser("plan", parents=[voice])
     p.add_argument("--in", dest="input", required=True)

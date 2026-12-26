@@ -15,3 +15,11 @@
 - **依賴宣告下限**：`requirements-dev.txt` 依 2026-12-26 PyPI 實查最新版本（`pytest 9.2.0`、`ruff 0.17.8`、`numpy 2.5.5`）設為 `pytest>=9`、`ruff>=0.17`、`numpy>=2`；上游 `skills/voice-advisor/requirements.txt`（`faster-whisper>=1.2`、`numpy`）原樣保留（PyPI 現行 `faster-whisper 1.2.1`）。
 - **CodeQL**：語言矩陣設為 `python`（符合實際程式碼），`analyze` 步驟帶 `upload: ${{ github.actor != 'dependabot[bot]' }}`，避免 Dependabot PR 因唯讀 token 必然失敗。
 - **Dependabot 安全設定**：於 fork 建立後透過 API 開啟 `vulnerability-alerts` 與 `automated-security-fixes`。
+
+## 2026-12-27：新增可選 CUDA 推論（`--device auto|cuda|cpu`）與影片管線只讀 QA 規格
+
+- **動機**：上游 `va_audio.py` 寫死 `device="cpu", compute_type="int8"`；於 Windows 11 本機搭配 RTX 3060 實測 `16` 句 `holdout.json` 對照音檔，`cuda/float16` 耗時由 `43.13 s`（`2.70 s/句`）降至 `2.43 s`（`0.15 s/句`，加速 `17.72×`），裁決一致率 `16/16`（平均 `|Δmargin|=0.302`，低於 `int8_float16` 的 `0.416`）。
+- **設計取捨**：
+  - 保留預設向後相容：`WhisperScorer(threads)` 與 `make_scorer(threads)` 維持原有位置參數介面，預設 `device="auto"`；無 GPU 或執行期缺少 cuDNN／cuBLAS DLL 時於 `auto` 模式印出警告並安全回退 `cpu/int8`，顯式 `--device cuda` 則明確報錯不吞例外。
+  - 上游測試檔 `tests/test_audio.py` 保持零修改，新增本 fork 專屬測試 `tests/test_cuda_device.py` 與文件 `docs/VIDEO_PIPELINE_QA.md`，並同步登記於 `docs/DIVERGENCE.md`。
+  - 是否回貢上游仍遵循「須經維護者當次同意」原則，本輪僅推送至 `SanHsien/voice-advisor`。

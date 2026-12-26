@@ -29,7 +29,9 @@
 | `tools/check_dependency_freshness.py` | 新增 | 宣告依賴下限與 GitHub Actions 新鮮度檢查器（正本副本） |
 | `tools/dependency-freshness.json` | 新增 | 新鮮度檢查涵蓋的 manifest 清單 |
 | `tests/test_fork_tools.py` | 新增 | fork 維護工具與治理檔合約測試 |
-| `docs/{DECISIONS,DEVELOPMENT,UPSTREAM,DIVERGENCE}.md` | 新增 | 決策、開發、上游同步與差異文件 |
+| `tests/test_cuda_device.py` | 新增 | `--device auto\|cuda\|cpu` 解析、安全 CPU 回退與 `doctor`/CLI 測試 |
+| `skills/voice-advisor/scripts/{va_audio.py,va.py}` | 微調 | 新增 Windows CUDA DLL 註冊、`--device auto\|cuda\|cpu` 與 `doctor` CUDA 診斷欄位（見 [`docs/DIVERGENCE.md`](docs/DIVERGENCE.md)） |
+| `docs/{DECISIONS,DEVELOPMENT,UPSTREAM,DIVERGENCE,VIDEO_PIPELINE_QA}.md` | 新增 | 決策、開發、上游同步、差異與中文旁白管線只讀 QA 規格文件 |
 | `.cursor/rules/no-upstream-pr.mdc` | 新增 | 禁止誤對上游開 PR 的規則 |
 | `.github/` | 新增 | Windows CI、CodeQL、Upstream check、Dependency freshness、Dependabot、Issue/PR 模板 |
 
