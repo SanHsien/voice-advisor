@@ -71,6 +71,8 @@ def check_wave(path, text=""):
 
 # ---------- 讀音 ----------
 VALID_DEVICES = ("auto", "cuda", "cpu")
+_CUDA_DLL_DIRS = set()
+_CUDA_DLL_HANDLES = []
 
 
 def _register_cuda_dlls():
@@ -98,15 +100,19 @@ def _register_cuda_dlls():
             if not bin_dir.is_dir():
                 continue
             norm = str(bin_dir.resolve())
-            if norm in seen:
+            key = os.path.normcase(os.path.normpath(norm))
+            if key in seen or key in _CUDA_DLL_DIRS:
                 continue
-            seen.add(norm)
+            seen.add(key)
+            _CUDA_DLL_DIRS.add(key)
             if hasattr(os, "add_dll_directory"):
                 try:
-                    os.add_dll_directory(norm)
+                    _CUDA_DLL_HANDLES.append(os.add_dll_directory(norm))
                 except OSError:
                     pass
-            os.environ["PATH"] = norm + os.pathsep + os.environ.get("PATH", "")
+            path_entries = os.environ.get("PATH", "").split(os.pathsep)
+            if not any(os.path.normcase(os.path.normpath(p)) == key for p in path_entries if p):
+                os.environ["PATH"] = norm + os.pathsep + os.environ.get("PATH", "")
             added.append(bin_dir)
     return added
 

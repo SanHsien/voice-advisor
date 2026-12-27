@@ -40,6 +40,26 @@ def test_resolve_device_rejects_unknown_value():
         va_audio.resolve_device("mps")
 
 
+def test_register_cuda_dlls_is_idempotent_and_keeps_handles(monkeypatch, tmp_path):
+    bin_dir = tmp_path / "nvidia" / "cublas" / "bin"
+    bin_dir.mkdir(parents=True)
+    handle = object()
+    calls = []
+    monkeypatch.setattr(va_audio, "_CUDA_DLL_DIRS", set())
+    monkeypatch.setattr(va_audio, "_CUDA_DLL_HANDLES", [])
+    monkeypatch.setattr(va_audio.site, "getusersitepackages", lambda: str(tmp_path))
+    monkeypatch.setattr(va_audio.site, "getsitepackages", lambda: [])
+    monkeypatch.setattr(va_audio.os, "add_dll_directory", lambda path: calls.append(path) or handle, raising=False)
+    monkeypatch.setenv("PATH", "ORIGINAL")
+
+    assert va_audio._register_cuda_dlls()
+    assert va_audio._register_cuda_dlls() == []
+    normalized = str(bin_dir.resolve())
+    assert calls == [normalized]
+    assert va_audio._CUDA_DLL_HANDLES == [handle]
+    assert va_audio.os.environ["PATH"].split(va_audio.os.pathsep).count(normalized) == 1
+
+
 class _DummyTokenizer:
     def token_to_id(self, token: str) -> int:
         return abs(hash(token)) % 1000

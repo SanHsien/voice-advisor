@@ -128,6 +128,10 @@ def cmd_fix(a):
             continue
         if r["payload"] != it["payload"]:
             raise ValueError(f"{it['id']} 的報告不是這版 plan 的結果，先重新合成並檢查")
+        if r.get("wave", {}).get("verdict") == "fail":
+            human += 1
+            print(f"需人工 {it['id']}  波形檢查失敗，請重新合成或由人試聽")
+            continue
         bad = va_audio.failed_positions(r)
         if bad and not core.next_fix(it, bad):
             human += 1

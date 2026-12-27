@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+import types
 import wave
 from pathlib import Path
 
@@ -12,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent / "skills/voice-advisor"
 sys.path.insert(0, str(ROOT / "scripts"))
 import va_audio as audio  # noqa: E402
 import va_core as core  # noqa: E402
+import va as cli  # noqa: E402
 
 
 def write_wav(path, x, rate=16000):
@@ -116,3 +118,21 @@ def test_level_reaches_target(tmp_path):
     log = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(tmp_path / "b.wav"), "-af", "ebur128", "-f", "null", "-"],
                          capture_output=True).stderr.decode("utf-8", "replace")
     assert abs(float(log.split("I:")[-1].split("LUFS")[0]) + 16) < 1
+
+
+def test_fix_wave_failure_requires_human(tmp_path, capsys):
+    """fix 不能把無法由改寫修好的波形 FAIL 當成成功。"""
+    it = core.plan_line({"id": "a", "text": "今天天氣真好"})
+    wav = tmp_path / "silent.wav"
+    write_wav(wav, np.zeros(16000))
+    report = audio.check(wav, it, None)
+    assert report["verdict"] == "fail" and report["wave"]["verdict"] == "fail"
+    plan = tmp_path / "plan.json"
+    report_path = tmp_path / "report.json"
+    plan.write_text(json.dumps({"lines": [it]}, ensure_ascii=False), encoding="utf-8")
+    report_path.write_text(json.dumps([report], ensure_ascii=False), encoding="utf-8")
+
+    assert cli.cmd_fix(types.SimpleNamespace(plan=plan, report=report_path)) == 2
+    assert "波形檢查失敗" in capsys.readouterr().out
+    after = json.loads(plan.read_text(encoding="utf-8"))["lines"][0]
+    assert after["payload"] == it["payload"] and after["status"] == "ready"
