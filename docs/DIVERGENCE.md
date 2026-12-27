@@ -6,8 +6,8 @@
 
 | 檔案 | 修改內容 | 原因 |
 | --- | --- | --- |
-| `skills/voice-advisor/scripts/va_audio.py` | 新增 `_register_cuda_dlls()`、`cuda_available()`、`resolve_device()`；`WhisperScorer`／`make_scorer` 支援 `device="auto"\|"cuda"\|"cpu"`，CUDA 失敗於 `auto` 模式安全回退 `cpu/int8` | 解除原寫死 CPU INT8 瓶頸，實測 RTX 3060 加速 `17.72×` 且裁決 `16/16` 一致 |
-| `skills/voice-advisor/scripts/va.py` | `check`/`loop` 新增 `--device` 參數（預設 `auto`）；`doctor` 增報 `cuda_available` 與 `recommended_device` | 讓 CLI 與管線可透明切換並診斷推論裝置 |
+| `skills/voice-advisor/scripts/va_audio.py` | 新增 `_register_cuda_dlls()`、`cuda_available()`、`resolve_device()`；`WhisperScorer`／`make_scorer` 支援 `device="auto"\|"cuda"\|"cpu"`，CUDA 失敗於 `auto` 模式安全回退 `cpu/int8`；`8e06f4f` 補上 DLL handle 保留與重複 PATH 防護 | 解除原寫死 CPU INT8 瓶頸，並避免 Windows 長流程重複污染 DLL 搜尋路徑；實測 RTX 3060 加速 `17.72×` 且裁決 `16/16` 一致 |
+| `skills/voice-advisor/scripts/va.py` | `check`/`loop` 新增 `--device` 參數（預設 `auto`）；`doctor` 增報 `cuda_available` 與 `recommended_device`；`8e06f4f` 修正 `fix` 對 wave-only FAIL 的退出碼與人工提示 | 讓 CLI 與管線可透明切換並診斷推論裝置，避免輸出與實際未修正狀態不一致 |
 | `README.md` | 頂部新增語言切換連結與 Fork 資訊區塊，保留上游全文 | 標明來源、授權與維護文件入口 |
 | `.gitignore` | 尾端新增 `# Fork maintenance`（`.venv/`、`upstream-review-report.md`、`dependency-freshness-report.md`） | 忽略本地虛擬環境與生成報告 |
 | `.gitattributes` | 新增 `*.bat` / `*.cmd` 的 `eol=crlf` | Windows 批次檔行尾保護 |
