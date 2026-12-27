@@ -1,6 +1,6 @@
-# 中文旁白影片管線只讀 QA 接入規格與 Windows CUDA 實測
+# 中文旁白影片管線 QA 接入規格與 Windows CUDA 實測
 
-本文件說明如何在獨立虛擬環境下使用本 fork 之 `--device auto|cuda|cpu` 推論加速，並以「單向只讀審核」模式接入既有中文旁白影片產線（如 `SanHsien/video-autopilot-kit`、`SanHsien/code-as-video-studio`），避免在無上限迴圈中誤耗付費 TTS 額度。
+本文件說明如何在獨立虛擬環境使用 `--device auto|cuda|cpu`，檢查既有中文旁白影片產線產生的音檔。檢查不重錄音檔，但會輸出報告，也可能更新本機錯誤庫。
 
 ---
 
@@ -35,7 +35,7 @@ $env:VOICE_ADVISOR_HOME = "D:\AgentData\voice-advisor-home"
 
 ---
 
-## 3. 接入 `video-autopilot-kit`／`code-as-video-studio` 的單向只讀 QA 流程
+## 3. 接入 `video-autopilot-kit`／`code-as-video-studio` 的單向 QA 流程
 
 ```text
 既有旁白腳本 (lines.json)
@@ -43,14 +43,15 @@ $env:VOICE_ADVISOR_HOME = "D:\AgentData\voice-advisor-home"
         ▼ (1) va.py plan --policy minimal（判讀破音字；退出碼 3 先人工確認）
   plan.json ──▶ 既有影片管線合成每句 WAV（<id>.wav）
                         │
-                        ▼ (2) va.py check --device auto --out report.json（只讀審核）
+                        ▼ (2) va.py check --device auto --out report.json（檢查既有音檔）
         ┌───────────────┴───────────────┐
         ▼                               ▼
    exit 0 (PASS)                exit 1 (FAIL) / exit 2 (REVIEW)
    進入字幕與剪輯合成              由維護者檢視 report.json，僅對失敗句手動重錄或限次修正
 ```
 
-- **預設不自動重抽付費 TTS**：既有影片管線應優先串接 `va.py check --device auto` 作只讀品管閘門；若改用 `va.py loop` 搭配付費雲端 TTS，必須明確設定低上限 `--max-takes`（例如 `2`）並先獲維護者當次授權。
+- **隔離驗收資料**　[`cmd_check`](../skills/voice-advisor/scripts/va.py) 對每句通過的音檔呼叫 [`learn`](../skills/voice-advisor/scripts/va_audio.py)。符合學習條件時會更新 `pron-library.json`，即使其他句子未通過也可能已寫入。重現測試時請使用獨立的 `VOICE_ADVISOR_HOME` 和報告路徑，避免改到正式錯誤庫。
+- **付費 TTS**　`check` 不會重新合成音檔。若改用 `va.py loop` 搭配付費雲端 TTS，須先取得維護者當次授權並設定上限，例如 `--max-takes 2`。
 
 ---
 
