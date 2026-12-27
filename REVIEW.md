@@ -2,19 +2,13 @@
 
 只保留最新一輪覆核結果與可查證的輸出。
 
-## 2026-12-27：語音分析與音檔對齊例行覆核
+## 2026-12-27 語音分析與音檔對齊
 
-- **修正 commit**：`8e06f4fbca4ea2dc65f95d9f5802aa3f4bfddf42`
-- **範圍**：`skills/voice-advisor/scripts/va_audio.py`、`va.py` 與對應回歸測試；未使用付費 API、網路、真實使用者輸入或模型下載。
-- **已修正**：
-  - CUDA DLL 註冊在重複呼叫時會重複 prepend `PATH`，且丟棄 `os.add_dll_directory()` handle；改為大小寫不敏感的 idempotent registry，保留 handle，避免長流程污染與 DLL 搜尋路徑失效。
-  - `fix` 遇到只有波形 FAIL 的報告時，原本會輸出「重生」並回 0，但 plan 完全未變；現在明確標記需人工、回 2，且保留 plan。
-- **聚焦重現**：修改前的 wave-only FAIL 顯示 `returncode=0`、`payload_unchanged=True`；修改後回歸測試涵蓋實際靜音 WAV 報告與 plan 保持不變。
-- **驗證**：
-  - `C:\Python314\python.exe -m pytest -q tests/test_audio.py tests/test_cuda_device.py` → `18 passed`。
-  - `pwsh -NoProfile -File tools/dev_check.ps1` → `WINDOWS DEV CHECK GREEN`；完整 pytest `66 passed`、ruff、連結與 remote/default 檢查全綠。
-  - `git diff --check origin/main` → 無輸出（clean）。
-- **未修正／限制**：未發現其他有足夠重現證據、且不需擴大介面的 pronunciation alignment routine bug；Whisper 模型準確度與付費 TTS 仍不在本輪驗收範圍。
+修正 `8e06f4f15cbd744eeceb1c97b09799278bd62524`。
+
+- Windows 重複探索 CUDA 程式庫時，現在會保留 `os.add_dll_directory()` 的控制代碼，且同一路徑只加入 `PATH` 一次。
+- `fix` 對波形檢查失敗的句子保留原計畫，提示重新合成或人工試聽，並回傳退出碼 2。用暫存靜音 WAV 重現了原本誤回 0 的問題。
+- 聚焦測試 18 項、完整測試 66 項通過。使用模擬的 CUDA 目錄驗證重複註冊，未測 GPU 推論準確度或付費語音服務。
 
 ## 2026-12-26：首輪 Fork 導入與安全審查
 

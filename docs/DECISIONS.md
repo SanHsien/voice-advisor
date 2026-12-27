@@ -24,8 +24,6 @@
   - 上游測試檔 `tests/test_audio.py` 保持零修改，新增本 fork 專屬測試 `tests/test_cuda_device.py` 與文件 `docs/VIDEO_PIPELINE_QA.md`，並同步登記於 `docs/DIVERGENCE.md`。
   - 是否回貢上游仍遵循「須經維護者當次同意」原則，本輪僅推送至 `SanHsien/voice-advisor`。
 
-## 2026-12-27：語音分析例行覆核修正
+## 2026-12-27 語音分析修正
 
-- **修正 commit**：`8e06f4fbca4ea2dc65f95d9f5802aa3f4bfddf42`。
-- **決定**：保留既有 CLI、JSON 與 CUDA fallback 介面；只修可重現的 routine bug。Windows CUDA DLL 路徑註冊改為可重入且保留 `add_dll_directory` handle；`fix` 對波形 FAIL 不臆測可由破音字改寫修復，改回報人工處理與退出碼 2。
-- **驗收**：聚焦測試 `18 passed`；Windows dev gate `66 passed` 且 `WINDOWS DEV CHECK GREEN`。不擴大到付費 API、模型準確度或外部服務驗證。
+`8e06f4f` 保留 Windows DLL 目錄控制代碼並避免重複註冊。單靠改字無法修好波形，因此 `fix` 在波形失敗時保留原句，提示人工確認並回傳 2。驗收詳見 [覆核紀錄](../REVIEW.md)。
